@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Day Counter</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            color: #ffffff;
+            cursor: none; 
+            overflow: hidden; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            transition: background-color 1s ease; 
+        }
+
+        #counter-wrapper {
+            display: flex;
+            gap: 4vw; 
+            align-items: flex-end;
+            margin-bottom: 2vh;
+        }
+
+        .time-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .number {
+            font-size: 12vw;
+            font-weight: bold;
+            line-height: 1;
+            font-variant-numeric: tabular-nums; 
+            transition: color 1s ease;
+        }
+
+        .label {
+            font-size: 1.5vw;
+            letter-spacing: 0.3em;
+            color: #777777; 
+            margin-top: 1.5vh;
+            font-weight: 300;
+            transition: color 1s ease;
+        }
+
+        .separator {
+            font-size: 8vw;
+            font-weight: 300;
+            color: #444444;
+            padding-bottom: 5vh; 
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        #message {
+            font-size: 4vw;
+            font-weight: 300;
+            opacity: 0; 
+            transition: opacity 1s ease; 
+            margin-top: 6vh;
+            min-height: 1.2em; 
+            text-align: center;
+            max-width: 80%;
+            word-wrap: break-word;
+            color: #eeeeee;
+        }
+
+        #footer {
+            font-size: 2vw;
+            position: absolute;
+            bottom: 5vh;
+            letter-spacing: 0.1em;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        /* --- 1 YEAR CELEBRATION EFFECTS --- */
+        .celebration .number, 
+        .celebration #footer {
+            background: linear-gradient(270deg, #ff0055, #ffaa00, #55ff00, #00eeff, #8800ff);
+            background-size: 600% 600%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: RainbowShift 4s ease infinite;
+        }
+
+        .celebration .label {
+            color: #dddddd; /* Brightens the labels to match the party vibe */
+        }
+
+        .celebration .separator {
+            color: #ffffff;
+        }
+
+        @keyframes RainbowShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="counter-wrapper">
+        <div class="time-block">
+            <div class="number" id="days">0</div>
+            <div class="label">DAYS</div>
+        </div>
+        <div class="separator">:</div>
+        <div class="time-block">
+            <div class="number" id="hours">00</div>
+            <div class="label">HOURS</div>
+        </div>
+        <div class="separator">:</div>
+        <div class="time-block">
+            <div class="number" id="mins">00</div>
+            <div class="label">MINS</div>
+        </div>
+        <div class="separator">:</div>
+        <div class="time-block">
+            <div class="number" id="secs">00</div>
+            <div class="label">SECS</div>
+        </div>
+    </div>
+
+    <div id="message"></div>
+    <div id="footer">A+O</div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const NTFY_TOPIC = "YOUR_SECRET_TOPIC_HERE"; 
+        const START_DATE = new Date("2026-04-26T00:00:00").getTime();
+
+        // --- 2. ELEMENTS ---
+        const daysEl = document.getElementById("days");
+        const hoursEl = document.getElementById("hours");
+        const minsEl = document.getElementById("mins");
+        const secsEl = document.getElementById("secs");
+        const messageEl = document.getElementById("message");
+        const bodyEl = document.body;
+
+        // --- 3. HIGH-PRECISION TIME CALCULATION ---
+        function updateCounter() {
+            const now = new Date().getTime();
+            const diffTime = Math.abs(now - START_DATE);
+
+            const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diffTime / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diffTime / 1000 / 60) % 60);
+            const secs = Math.floor((diffTime / 1000) % 60);
+
+            daysEl.innerText = days;
+            hoursEl.innerText = hours.toString().padStart(2, '0');
+            minsEl.innerText = mins.toString().padStart(2, '0');
+            secsEl.innerText = secs.toString().padStart(2, '0');
+
+            // --- TRIGGER CELEBRATION AT EXACTLY 365 DAYS ---
+            if (days === 365) {
+                if (!bodyEl.classList.contains("celebration")) {
+                    bodyEl.classList.add("celebration");
+                }
+            } else {
+                if (bodyEl.classList.contains("celebration")) {
+                    bodyEl.classList.remove("celebration");
+                }
+            }
+        }
+
+        updateCounter();
+        setInterval(updateCounter, 1000);
+
+        // --- 4. NTFY CONNECTION & COMMANDS ---
+        const eventSource = new EventSource(`https://ntfy.sh/${NTFY_TOPIC}/sse`);
+
+        eventSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            if (data.event === "message") {
+                const msg = data.message.trim();
+                const lowerMsg = msg.toLowerCase();
+
+                if (lowerMsg === "clear") {
+                    messageEl.style.opacity = 0;
+                } 
+                else if (lowerMsg.startsWith("bg:")) {
+                    const color = msg.substring(3).trim(); 
+                    bodyEl.style.backgroundColor = color;
+                }
+                else {
+                    messageEl.innerText = msg;
+                    messageEl.style.opacity = 1;
+                }
+            }
+        };
+
+        eventSource.onerror = function() {
+            console.log("SSE error. Browser will auto-reconnect.");
+        };
+    </script>
+</body>
+</html>
