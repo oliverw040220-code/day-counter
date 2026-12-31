@@ -86,7 +86,6 @@
             font-weight: bold;
         }
 
-        /* --- 1 YEAR CELEBRATION EFFECTS --- */
         .celebration .number, 
         .celebration #footer {
             background: linear-gradient(270deg, #ff0055, #ffaa00, #55ff00, #00eeff, #8800ff);
@@ -97,7 +96,7 @@
         }
 
         .celebration .label {
-            color: #dddddd; /* Brightens the labels to match the party vibe */
+            color: #dddddd; 
         }
 
         .celebration .separator {
@@ -140,7 +139,7 @@
 
     <script>
         // --- 1. CONFIGURATION ---
-        const NTFY_TOPIC = "YOUR_SECRET_TOPIC_HERE"; 
+        const NTFY_TOPIC = "oliverandaddy042626"; 
         const START_DATE = new Date("2026-04-26T00:00:00").getTime();
 
         // --- 2. ELEMENTS ---
@@ -166,7 +165,6 @@
             minsEl.innerText = mins.toString().padStart(2, '0');
             secsEl.innerText = secs.toString().padStart(2, '0');
 
-            // --- TRIGGER CELEBRATION AT EXACTLY 365 DAYS ---
             if (days === 365) {
                 if (!bodyEl.classList.contains("celebration")) {
                     bodyEl.classList.add("celebration");
@@ -208,6 +206,15 @@
         eventSource.onerror = function() {
             console.log("SSE error. Browser will auto-reconnect.");
         };
+
+        // --- 5. OFFLINE SERVICE WORKER ---
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+              .then(reg => console.log('Service Worker registered', reg))
+              .catch(err => console.log('Service Worker registration failed', err));
+          });
+        }
     </script>
 </body>
 </html>
